@@ -21,6 +21,7 @@ pub fn build_registry() -> LintRegistry {
     registry.register(Box::new(nix_lint_rules::NoSecrets::new()));
     registry.register(Box::new(nix_lint_rules::NoDefaults::new()));
     registry.register(Box::new(nix_lint_rules::BoolEqualsTrue::new()));
+    registry.register(Box::new(nix_lint_rules::NoCrossPartSelf::new()));
 
     // File-level rules (text analysis on full files)
     registry.register_file_level(Box::new(nix_lint_rules::OneProgramPerPart::new()));
@@ -36,6 +37,7 @@ pub fn build_registry() -> LintRegistry {
     registry.register_file_level(Box::new(nix_lint_rules::NoOptionInHosts::new()));
     registry.register_file_level(Box::new(nix_lint_rules::UnusedOptions::new()));
     registry.register_file_level(Box::new(nix_lint_rules::DefaultNixImports::new()));
+    registry.register_file_level(Box::new(nix_lint_rules::NoCrossPartModuleWiring::new()));
 
     registry
 }

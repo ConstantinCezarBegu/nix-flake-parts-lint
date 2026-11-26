@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Rule 128 (no-cross-part-self, Error): outside `hosts/`, `rules/` and `flake.nix`, a flake part may not read another part's data through `self` — any `self.<attr>` but `self.modules.*`, and `"${self}/..."` path interpolation. Walks the AST (`self` as a select's base or inside an interpolation), so `{ self, ... }` parameters, `inherit self;` and `x.self` aren't flagged. Rules 117/118 only see option reads and writes, which let such reads through
+- Rule 129 (no-cross-part-module-wiring, Error, project-level): a part may not wire in `self.modules.<type>.<name>` that another top-level directory defines; each part exposes its modules through its own aggregators, imported from `hosts/`. Definitions are found through nested attrsets (`flake.modules = { nixos.ssh = ...; }`, `config.flake.modules...`). Exempt: `hosts/`, `flake.nix`, and modules defined by a file at the repository root (shared foundation)
+
 ### Fixed
 
 - Rules 117/118 no longer read `config.<name>` inside a file name (`xdg.configFile."app/config.yaml"`, `"config.json"`) as a namespace
