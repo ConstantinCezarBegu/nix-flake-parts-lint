@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Rule 121 (flakes-options-in-default-or-hosts-option): `config`/`options` only count where they start an attribute path, so a nested attribute of that name (home-manager's `wayland.windowManager.sway.config.output = …` in a host's `sway-option.nix`) is no longer taken for a top-level `config.output` namespace
 - Rules 117/118 no longer read `config.<name>` inside a file name (`xdg.configFile."app/config.yaml"`, `"config.json"`) as a namespace
 - Rules 117/118 accept the module system's own `config.lib` (e.g. `config.lib.stylix.colors`)
 - Rule 112 no longer flags envsubst placeholders (`"$SEARX_SECRET_KEY"`) as secrets

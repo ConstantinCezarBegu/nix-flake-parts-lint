@@ -20,7 +20,12 @@ impl Default for FlakesOptionsInDefaultOrHostsOption {
 /// Extract top-level namespaces from a `config = { ... }` or `options = { ... }` block.
 /// Looks for `key = ` patterns at the top level of the block (indented once).
 fn extract_top_level_ns(content: &str, keyword: &str) -> Vec<String> {
-    let block_re = Regex::new(&format!(r"\b{}\s*=\s*\{{", regex::escape(keyword))).unwrap();
+    // `config`/`options` starting a path only: not a nested attribute of the
+    // same name, such as home-manager's `wayland.windowManager.sway.config`.
+    // (The regex crate has no lookbehind, so the preceding character, if any,
+    // is part of the match.)
+    let block_re =
+        Regex::new(&format!(r"(?:^|[^.\w]){}\s*=\s*\{{", regex::escape(keyword))).unwrap();
     let ns_re = Regex::new(
         r"(?m)^\s*([a-zA-Z_][a-zA-Z0-9_\-]*(?:\.[a-zA-Z_][a-zA-Z0-9_\-]*)*)\s*(?:=|=\s*\{)",
     )
@@ -140,9 +145,10 @@ impl FileLevelRule for FlakesOptionsInDefaultOrHostsOption {
             }
         }
 
-        // Fallback: match config.X or options.X direct patterns
+        // Fallback: match config.X or options.X direct patterns, again only
+        // where `config`/`options` starts the path (see extract_top_level_ns).
         let config_re = Regex::new(
-            r"\b(config|options)\.([a-zA-Z_][a-zA-Z0-9_\-]*(?:\.[a-zA-Z_][a-zA-Z0-9_\-]*)*)\s*=",
+            r"(?m)(?:^|[^.\w])(config|options)\.([a-zA-Z_][a-zA-Z0-9_\-]*(?:\.[a-zA-Z_][a-zA-Z0-9_\-]*)*)\s*=",
         )
         .unwrap();
         if !config_re.is_match(content) {
@@ -427,6 +433,47 @@ mod tests {
             msg.contains("user, networking"),
             "Should list first segments excluding nixpkgs, got: {}",
             msg
+        );
+    }
+
+    #[test]
+    fn test_nested_home_manager_config_not_a_namespace() {
+        // home-manager's sway module has its own `config` attribute; setting
+        // it from a host's sway-option.nix is not a top-level config.X.
+        let rule = FlakesOptionsInDefaultOrHostsOption::new();
+        let content = r#"{ getSecret, lib, ... }:
+{
+  home-manager.users.${getSecret "hostname"}.wayland = {
+    sway.controls.keybindingLayout = "svalboard";
+    windowManager.sway.config.output = {
+      "DP-2" = {
+        mode = "2560x1440@60Hz";
+        position = "0 0";
+      };
+    };
+    windowManager.sway.config = {
+      workspaceOutputAssign = [ ];
+    };
+  };
+}"#;
+        let report = rule.validate_file(&make_path("hosts/optimus/wayland/sway-option.nix"), content);
+        assert!(
+            report.is_none(),
+            "a nested `sway.config` should not count as a config namespace, got: {:?}",
+            report.map(|r| r.message)
+        );
+    }
+
+    #[test]
+    fn test_top_level_config_dot_still_flagged() {
+        let rule = FlakesOptionsInDefaultOrHostsOption::new();
+        let content = r#"{ ... }: {
+  config.networking.hostName = "test";
+}"#;
+        let report = rule.validate_file(&make_path("hosts/test/wayland/sway-option.nix"), content);
+        assert!(
+            report.is_some(),
+            "a top-level config.networking in sway-option.nix should still be flagged"
         );
     }
 }
