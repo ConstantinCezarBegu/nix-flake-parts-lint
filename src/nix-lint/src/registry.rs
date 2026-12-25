@@ -20,6 +20,7 @@ pub fn build_registry() -> LintRegistry {
     registry.register(Box::new(nix_lint_rules::NoMissingDescription::new()));
     registry.register(Box::new(nix_lint_rules::NoSecrets::new()));
     registry.register(Box::new(nix_lint_rules::NoDefaults::new()));
+    registry.register(Box::new(nix_lint_rules::NoImplicitDefaults::new()));
     registry.register(Box::new(nix_lint_rules::BoolEqualsTrue::new()));
     registry.register(Box::new(nix_lint_rules::NoCrossPartSelf::new()));
 
