@@ -4,12 +4,12 @@ use nix_lint_core::{Metadata, Report};
 
 #[nix_lint_macros::lint(
     name = "no-optional",
-    note = "lib.optional/optionally/optionalString found. Use if/then or mkIf.",
+    note = "lib.optional/optionals/optionally/optionalString found. Use if/then or mkIf.",
     code = 108,
     match_with = NODE_IDENT
 )]
 /// ## What it does
-/// Checks for `lib.optional`, `lib.optionally`, `lib.optionalString` usage.
+/// Checks for `lib.optional`, `lib.optionals`, `lib.optionally`, `lib.optionalString` usage.
 ///
 /// ## Why is this bad?
 /// These functions hide conditional logic. `lib.optionalAttrs` is excluded as it is idiomatic in NixOS modules.
@@ -32,7 +32,10 @@ impl NoOptional {
             && let Some(ident) = Ident::cast(node.clone())
         {
             let name = ident.to_string();
-            if (name == "optional" || name == "optionally" || name == "optionalString")
+            if (name == "optional"
+                || name == "optionals"
+                || name == "optionally"
+                || name == "optionalString")
                 && let Some(parent) = node.parent()
                 && let Some(grandparent) = parent.parent()
                 && let Some(select) = crate::rnix::ast::Select::cast(grandparent.clone())
@@ -65,6 +68,16 @@ mod tests {
     #[test]
     fn test_lib_optional_triggers() {
         let src = r#"lib.optional true x"#;
+        let reports =
+            nix_lint_core::lint_file(&make_registry(), std::path::Path::new("dummy.nix"), src)
+                .unwrap();
+        assert!(!reports.is_empty());
+        assert_eq!(reports[0].code, 108);
+    }
+
+    #[test]
+    fn test_lib_optionals_triggers() {
+        let src = r#"lib.optionals true [ x ]"#;
         let reports =
             nix_lint_core::lint_file(&make_registry(), std::path::Path::new("dummy.nix"), src)
                 .unwrap();
